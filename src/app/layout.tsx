@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Space_Grotesk } from "next/font/google";
+import { GoogleTagManager } from "@/components/GoogleTagManager";
 import { contact } from "@/data/profile";
 import { SITE_URL, seo } from "@/data/site";
 import "./globals.css";
@@ -48,6 +49,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <style>{".loader{display:none!important}"}</style>
         </noscript>
         {children}
+        <GoogleTagManager />
       </body>
     </html>
   );
