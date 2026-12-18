@@ -11,7 +11,7 @@ import { Lights, Sea, Sky } from "./Environment";
 import { Ground } from "./Ground";
 import { LabelLayer, LabelProjector } from "./Labels";
 import { Rickshaw } from "./Rickshaw";
-import { Windows } from "./Windows";
+import { ACUnits, Windows } from "./Windows";
 
 /** Marks the scene ready after its first rendered frame, then starts the intro ride. */
 function ReadySignal() {
@@ -64,6 +64,7 @@ export default function CityCanvas({ active = true }: { active?: boolean }) {
         <Beach />
         <StreetLamps />
         <Windows />
+        <ACUnits />
         <Rickshaw />
         <Ambient />
         <LabelProjector />

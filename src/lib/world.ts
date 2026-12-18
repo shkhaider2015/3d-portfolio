@@ -22,6 +22,18 @@ export interface BlockSpec {
   z0?: number;
   color: string;
   windows?: boolean;
+  /** A logo-and-name sign across the top floor of the two visible faces. */
+  sign?: LogoSign;
+}
+
+/** A printed sign: the logo on the first line, the organisation's name on the next. */
+export interface LogoSign {
+  /** Logo image, served from /public. */
+  logo: string;
+  /** Panel colour behind the logo and the name. */
+  background: string;
+  /** Colour of the organisation name. */
+  ink: string;
 }
 
 /** Centre of a block in world space. */
@@ -33,10 +45,22 @@ export function blockCenter(b: Pick<BlockSpec, "gx" | "gy" | "w" | "d" | "h" | "
 /* ---------- Buildings that carry windows (one instanced mesh draws them all) ---------- */
 
 export const officeTowers: (BlockSpec & { label: string })[] = [
-  { id: "kamelpay", label: "KamelPay", gx: 1.5, gy: 1.5, w: 4, d: 4, h: 15, color: "#3f6fa6", windows: true },
-  { id: "bcdapps", label: "BCDApps", gx: 8, gy: 1.5, w: 3.5, d: 3.5, h: 11, color: "#6b7a99", windows: true },
-  { id: "abtach", label: "Abtach", gx: 1.5, gy: 8, w: 3.5, d: 3.5, h: 8, color: "#9a8b78", windows: true },
-  { id: "sky-electric-office", label: "Sky Electric", gx: 8, gy: 8, w: 3.5, d: 3.5, h: 6, color: "#d6c7a8", windows: true },
+  {
+    id: "kamelpay", label: "KamelPay", gx: 1.5, gy: 1.5, w: 4, d: 4, h: 15, color: "#3f6fa6", windows: true,
+    sign: { logo: "/images/logos/kamelpay.png", background: "#ffffff", ink: "#010e60" },
+  },
+  {
+    id: "bcdapps", label: "BCDApps", gx: 8, gy: 1.5, w: 3.5, d: 3.5, h: 11, color: "#6b7a99", windows: true,
+    sign: { logo: "/images/logos/bcdapps.png", background: "#ffffff", ink: "#292927" },
+  },
+  {
+    id: "abtach", label: "Abtach", gx: 1.5, gy: 8, w: 3.5, d: 3.5, h: 8, color: "#9a8b78", windows: true,
+    sign: { logo: "/images/logos/abtach.png", background: "#ffffff", ink: "#111111" },
+  },
+  {
+    id: "sky-electric-office", label: "Sky Electric", gx: 8, gy: 8, w: 3.5, d: 3.5, h: 6, color: "#d6c7a8", windows: true,
+    sign: { logo: "/images/logos/sky-electric.jpg", background: "#0574bc", ink: "#ffffff" },
+  },
   { id: "freelance", label: "Freelance", gx: 12.8, gy: 4, w: 2.4, d: 2.4, h: 4, color: "#e07a5f", windows: true },
 ];
 
@@ -70,13 +94,32 @@ export interface WindowSpot {
   lit: boolean;
 }
 
+const SIGN_MIN_HEIGHT = 1.3; // shortest sign a top floor may get
+const SIGN_ROOF_GAP = 0.15; // wall left between the sign and the roof line
+const SIGN_ROW_GAP = 0.2; // wall left between the last window row and the sign
+
+/** Base heights of a block's window rows. A top-floor sign takes the place of the highest rows. */
+export function windowRows(b: BlockSpec): number[] {
+  const z0 = b.z0 ?? 0;
+  const top = z0 + b.h;
+  const limit = b.sign ? top - SIGN_ROOF_GAP - SIGN_MIN_HEIGHT - SIGN_ROW_GAP : top - 0.3;
+  const rows: number[] = [];
+  for (let y = z0 + 0.8; y + 0.7 <= limit; y += 1.3) rows.push(y);
+  return rows;
+}
+
+/** Bottom and top of a block's top-floor sign: everything above its last window row. */
+export function signBand(b: BlockSpec): [number, number] {
+  const z0 = b.z0 ?? 0;
+  const rows = windowRows(b);
+  const bottom = rows.length ? rows[rows.length - 1] + 0.7 + SIGN_ROW_GAP : z0 + 0.8;
+  return [bottom, z0 + b.h - SIGN_ROOF_GAP];
+}
+
 /** Windows on the two faces the camera can see (+z and +x). */
 export function windowsFor(b: BlockSpec): WindowSpot[] {
   const out: WindowSpot[] = [];
-  const z0 = b.z0 ?? 0;
-  const top = z0 + b.h;
-  let row = 0;
-  for (let y = z0 + 0.8; y + 0.7 <= top - 0.3; y += 1.3) {
+  for (const [row, y] of windowRows(b).entries()) {
     let i = 0;
     for (let gx = b.gx + 0.45; gx + 0.6 <= b.gx + b.w - 0.3; gx += 1.1) {
       const [x, z] = toWorld(gx + 0.3, b.gy + b.d);
@@ -89,7 +132,6 @@ export function windowsFor(b: BlockSpec): WindowSpot[] {
       out.push({ position: [x + 0.02, y + 0.35, z], rotationY: Math.PI / 2, lit: (i * 5 + row * 2) % 4 !== 0 });
       i++;
     }
-    row++;
   }
   return out;
 }

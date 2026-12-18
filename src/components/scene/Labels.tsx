@@ -111,7 +111,8 @@ function Anchored({
 const zoneLabelPositions: Record<SectionId, Vec3> = {
   about: [-9, 4.5, 15.5],
   work: [9, 12.5, -10],
-  experience: [-6, 19, -9],
+  // Above the KamelPay tower's antenna, clear of the logo signs on its top floor.
+  experience: [-14.5, 18.8, -14.5],
   skills: [-10, 4, 4.5],
   education: [5, 10.5, 5],
   services: [13.5, 5, 4],
