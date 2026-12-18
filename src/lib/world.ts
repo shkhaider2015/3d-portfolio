@@ -1,0 +1,207 @@
+import type { SectionId } from "@/data/types";
+
+/**
+ * The city is laid out on a 36 x 36 grid (gx to the east, gy to the south),
+ * matching the concept board. World coordinates centre that grid on the origin:
+ * world x = gx - 18, world z = gy - 18, y is up.
+ */
+export const GRID = 36;
+export const HALF = GRID / 2;
+export const toWorld = (gx: number, gy: number): [number, number] => [gx - HALF, gy - HALF];
+
+export type Vec2 = [number, number];
+export type Vec3 = [number, number, number];
+
+export interface BlockSpec {
+  id: string;
+  gx: number;
+  gy: number;
+  w: number;
+  d: number;
+  h: number;
+  z0?: number;
+  color: string;
+  windows?: boolean;
+}
+
+/** Centre of a block in world space. */
+export function blockCenter(b: Pick<BlockSpec, "gx" | "gy" | "w" | "d" | "h" | "z0">): Vec3 {
+  const [x, z] = toWorld(b.gx + b.w / 2, b.gy + b.d / 2);
+  return [x, (b.z0 ?? 0) + b.h / 2, z];
+}
+
+/* ---------- Buildings that carry windows (one instanced mesh draws them all) ---------- */
+
+export const officeTowers: (BlockSpec & { label: string })[] = [
+  { id: "kamelpay", label: "KamelPay", gx: 1.5, gy: 1.5, w: 4, d: 4, h: 15, color: "#3f6fa6", windows: true },
+  { id: "bcdapps", label: "BCDApps", gx: 8, gy: 1.5, w: 3.5, d: 3.5, h: 11, color: "#6b7a99", windows: true },
+  { id: "abtach", label: "Abtach", gx: 1.5, gy: 8, w: 3.5, d: 3.5, h: 8, color: "#9a8b78", windows: true },
+  { id: "sky-electric-office", label: "Sky Electric", gx: 8, gy: 8, w: 3.5, d: 3.5, h: 6, color: "#d6c7a8", windows: true },
+  { id: "freelance", label: "Freelance", gx: 12.8, gy: 4, w: 2.4, d: 2.4, h: 4, color: "#e07a5f", windows: true },
+];
+
+/** One building per project, keyed by project id. */
+export const projectBuildings: Record<string, BlockSpec> = {
+  "hey-planner": { id: "hey-planner", gx: 19.5, gy: 1, w: 4.2, d: 3, h: 6, color: "#2a9d8f", windows: true },
+  "sky-electric": { id: "sky-electric", gx: 25.5, gy: 1, w: 4.2, d: 3, h: 5, color: "#ece5d8", windows: true },
+  gigoshift: { id: "gigoshift", gx: 31, gy: 1, w: 4, d: 3, h: 7.5, color: "#e9c46a", windows: true },
+  "hello-aya": { id: "hello-aya", gx: 19.5, gy: 5.5, w: 4.2, d: 3.2, h: 9, color: "#d9774b", windows: true },
+  minglee: { id: "minglee", gx: 25.5, gy: 5.5, w: 4.2, d: 3.2, h: 3, color: "#e76f9a" },
+  "bandit-booking": { id: "bandit-booking", gx: 31, gy: 5.5, w: 4, d: 3.2, h: 4.5, color: "#8e6cc4", windows: true },
+  "stunt-listing": { id: "stunt-listing", gx: 19.5, gy: 10, w: 4.2, d: 3.4, h: 3.2, color: "#8d99ae" },
+  runofshow: { id: "runofshow", gx: 25.5, gy: 10, w: 4.6, d: 3.4, h: 4, color: "#2b3a67" },
+  "runofshow-app": { id: "runofshow-app", gx: 31.5, gy: 10.6, w: 2.4, d: 1.4, h: 6, color: "#3fae6a" },
+};
+
+export const campusHall: BlockSpec = { id: "campus-hall", gx: 19.5, gy: 18, w: 6.5, d: 5, h: 4, color: "#efe3cc", windows: true };
+export const postOffice: BlockSpec = { id: "post-office", gx: 25.5, gy: 31, w: 6, d: 3.6, h: 3.2, color: "#c0473a", windows: true };
+
+export const windowedBlocks: BlockSpec[] = [
+  ...officeTowers,
+  ...Object.values(projectBuildings),
+  campusHall,
+  postOffice,
+].filter((b) => b.windows);
+
+export interface WindowSpot {
+  position: Vec3;
+  /** 0 for a south-facing (+z) window, π/2 for an east-facing (+x) one. */
+  rotationY: number;
+  lit: boolean;
+}
+
+/** Windows on the two faces the camera can see (+z and +x). */
+export function windowsFor(b: BlockSpec): WindowSpot[] {
+  const out: WindowSpot[] = [];
+  const z0 = b.z0 ?? 0;
+  const top = z0 + b.h;
+  let row = 0;
+  for (let y = z0 + 0.8; y + 0.7 <= top - 0.3; y += 1.3) {
+    let i = 0;
+    for (let gx = b.gx + 0.45; gx + 0.6 <= b.gx + b.w - 0.3; gx += 1.1) {
+      const [x, z] = toWorld(gx + 0.3, b.gy + b.d);
+      out.push({ position: [x, y + 0.35, z + 0.02], rotationY: 0, lit: (i * 7 + row * 3) % 5 !== 0 });
+      i++;
+    }
+    i = 0;
+    for (let gy = b.gy + 0.45; gy + 0.6 <= b.gy + b.d - 0.3; gy += 1.1) {
+      const [x, z] = toWorld(b.gx + b.w, gy + 0.3);
+      out.push({ position: [x + 0.02, y + 0.35, z], rotationY: Math.PI / 2, lit: (i * 5 + row * 2) % 4 !== 0 });
+      i++;
+    }
+    row++;
+  }
+  return out;
+}
+
+/* ---------- Roads and rickshaw stops ---------- */
+
+/** Road centre lines: two east–west roads and one north–south road. */
+export const ROAD_TOP_Z = -3; // gy 15
+export const ROAD_BOTTOM_Z = 11; // gy 29
+export const ROAD_VERTICAL_X = -1; // gx 17
+
+export type StopId = SectionId | "start";
+
+export interface Stop {
+  /** Where the rickshaw parks. */
+  position: Vec2;
+  /** Where the camera looks once the rickshaw has arrived. */
+  focus: Vec3;
+  /** Camera distance from the focus point. */
+  distance: number;
+  /** Camera azimuth for this stop (radians). Defaults to the city view from the south-east. */
+  azimuth?: number;
+  /** Camera polar angle for this stop (radians from straight down). */
+  polar?: number;
+}
+
+export const stops: Record<StopId, Stop> = {
+  start: { position: [ROAD_VERTICAL_X, -18], focus: [0, 2, 0], distance: 70 },
+  // Sea View looks west along the shoreline: beach in front, open sea on the left and ahead.
+  about: { position: [-8, ROAD_BOTTOM_Z], focus: [-10, 0.5, 17.5], distance: 34, azimuth: 1.5, polar: 1.12 },
+  work: { position: [9.8, ROAD_TOP_Z], focus: [9.5, 2.5, -10], distance: 38 },
+  experience: { position: [ROAD_VERTICAL_X, -10], focus: [-10, 5, -10], distance: 46 },
+  skills: { position: [-9, ROAD_TOP_Z], focus: [-10, 0.5, 4], distance: 30 },
+  // Parks south of the hall so the building does not hide the rickshaw.
+  education: { position: [ROAD_VERTICAL_X, 7], focus: [4, 2, 4.5], distance: 32 },
+  services: { position: [14, ROAD_BOTTOM_Z], focus: [13.5, 1, 4], distance: 30 },
+  // Parks west of the post office so the building does not hide the rickshaw.
+  contact: { position: [4, ROAD_BOTTOM_Z], focus: [8.5, 1, 13.5], distance: 30 },
+};
+
+type Road = { axis: "x" | "z"; fixed: number };
+const roads: Road[] = [
+  { axis: "x", fixed: ROAD_TOP_Z },
+  { axis: "x", fixed: ROAD_BOTTOM_Z },
+  { axis: "z", fixed: ROAD_VERTICAL_X },
+];
+
+const onRoad = (p: Vec2, r: Road) => Math.abs((r.axis === "x" ? p[1] : p[0]) - r.fixed) < 0.01;
+const along = (p: Vec2, r: Road) => (r.axis === "x" ? p[0] : p[1]);
+const dist = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+
+/** Shortest path along the roads between two points that lie on roads. */
+export function routeBetween(from: Vec2, to: Vec2): Vec2[] {
+  const nodes: Vec2[] = [from, to, [ROAD_VERTICAL_X, ROAD_TOP_Z], [ROAD_VERTICAL_X, ROAD_BOTTOM_Z]];
+  const edges = nodes.map(() => [] as { to: number; w: number }[]);
+  for (const r of roads) {
+    const onThis = nodes.map((p, i) => ({ p, i })).filter(({ p }) => onRoad(p, r));
+    onThis.sort((a, b) => along(a.p, r) - along(b.p, r));
+    for (let k = 0; k + 1 < onThis.length; k++) {
+      const a = onThis[k], b = onThis[k + 1];
+      const w = dist(a.p, b.p);
+      edges[a.i].push({ to: b.i, w });
+      edges[b.i].push({ to: a.i, w });
+    }
+  }
+  // Dijkstra over at most four nodes.
+  const best = nodes.map(() => Infinity);
+  const prev = nodes.map(() => -1);
+  const done = nodes.map(() => false);
+  best[0] = 0;
+  for (let n = 0; n < nodes.length; n++) {
+    let u = -1;
+    for (let i = 0; i < nodes.length; i++) if (!done[i] && (u === -1 || best[i] < best[u])) u = i;
+    if (u === -1 || best[u] === Infinity) break;
+    done[u] = true;
+    for (const e of edges[u]) {
+      if (best[u] + e.w < best[e.to]) {
+        best[e.to] = best[u] + e.w;
+        prev[e.to] = u;
+      }
+    }
+  }
+  if (best[1] === Infinity) return [from, to];
+  const path: Vec2[] = [];
+  for (let i = 1; i !== -1; i = prev[i]) path.unshift(nodes[i]);
+  return path.filter((p, i) => i === 0 || dist(p, path[i - 1]) > 0.001);
+}
+
+export interface Polyline {
+  points: Vec2[];
+  lengths: number[];
+  total: number;
+}
+
+export function makePolyline(points: Vec2[]): Polyline {
+  const lengths = [0];
+  for (let i = 1; i < points.length; i++) lengths.push(lengths[i - 1] + dist(points[i - 1], points[i]));
+  return { points, lengths, total: lengths[lengths.length - 1] };
+}
+
+/** Point and heading (radians around y, 0 = facing +z) at a distance along the polyline. */
+export function samplePolyline(line: Polyline, s: number): { point: Vec2; heading: number } {
+  const { points, lengths, total } = line;
+  if (points.length < 2) return { point: points[0] ?? [0, 0], heading: 0 };
+  const d = Math.max(0, Math.min(total, s));
+  let i = 1;
+  while (i < lengths.length - 1 && lengths[i] < d) i++;
+  const a = points[i - 1], b = points[i];
+  const seg = lengths[i] - lengths[i - 1] || 1;
+  const t = (d - lengths[i - 1]) / seg;
+  return {
+    point: [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t],
+    heading: Math.atan2(b[0] - a[0], b[1] - a[1]),
+  };
+}

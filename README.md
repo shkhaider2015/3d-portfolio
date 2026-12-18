@@ -1,36 +1,59 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Karachi City — 3D portfolio
 
-## Getting Started
+A low-poly, Karachi-inspired city where each building is a project. A rickshaw drives
+visitors between stops: Sea View beach (About), the Project District (Work), the
+business district (Experience), the bazaar (Skills), the campus (Education), workshop
+row (Services) and the post office (Contact).
 
-First, run the development server:
+Next.js (App Router) · React Three Fiber · drei · zustand · motion · Tailwind v4. No database:
+all content lives in typed files under `src/data/`.
+
+## Run
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev        # http://localhost:3000
+npm run build      # production build
+npm start
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Edit content
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| What | File |
+| --- | --- |
+| Name, bio, stats, contact links | `src/data/profile.ts` |
+| Projects | `src/data/projects.ts` |
+| Jobs and freelance | `src/data/experience.ts` |
+| Skills, services, education, certifications | `src/data/skills.ts`, `services.ts`, `education.ts`, `certifications.ts` |
+| Stop names, places, colours | `src/data/sections.ts` |
+| SEO strings and site URL | `src/data/site.ts` |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Images go in `public/images/`. The résumé is `public/shakeel-haider-resume.pdf`.
 
-## Learn More
+## Add a project building
 
-To learn more about Next.js, take a look at the following resources:
+1. Add the project to `src/data/projects.ts` with a new `id`.
+2. Add a block for that `id` to `projectBuildings` in `src/lib/world.ts` (grid position,
+   footprint, height and colour). It renders automatically with lit windows, a number badge
+   and click-to-open.
+3. Optional: give it a rooftop feature in `ProjectBuilding` in
+   `src/components/scene/Districts.tsx`, and a badge lift in `featureLift` in
+   `src/components/scene/Labels.tsx`.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## How it fits together
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- `src/app/page.tsx` renders the full Simple view on the server (SEO, no-JS, screen readers),
+  plus Person JSON-LD.
+- `ModeShell` picks the 3D city or Simple view. It uses Simple view if WebGL is missing,
+  reduced motion is preferred, or the visitor chose it (saved in localStorage).
+- `src/store/useCityStore.ts` holds the trip state: destination, current stop, open panel,
+  theme.
+- `src/lib/world.ts` holds the city layout, road graph and stops. The rickshaw route uses
+  Dijkstra over the roads.
+- Scene components live in `src/components/scene/`. Overlay UI (nav, panels) lives in
+  `src/components/overlay/`.
 
-## Deploy on Vercel
+## Deploy
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Push to GitHub and import the repo on Vercel. No environment variables are needed. If the
+domain changes, update `SITE_URL` in `src/data/site.ts`.

@@ -1,26 +1,95 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@theme {
+  --color-ink-900: #0f1022;
+  --color-ink-800: #14162b;
+  --color-ink-700: #23264a;
+  --color-ink-600: #2f3360;
+  --color-cream: #f5efe6;
+  --color-cream-soft: #e6e0ee;
+  --color-muted: #c9c3d8;
+  --color-rickshaw: #ffd166;
+  --color-rickshaw-light: #ffe29a;
+  --color-sand: #f4a261;
+  --color-sky: #6fa8dc;
+  --color-leaf: #a8c66c;
+  --color-truck-red: #c92a37;
+
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-space-grotesk), var(--font-inter), ui-sans-serif, sans-serif;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  background: var(--color-ink-900);
+  color-scheme: dark;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-ink-900);
+  color: var(--color-cream);
+  font-family: var(--font-sans);
+}
+
+:focus-visible:not([tabindex="-1"]) {
+  outline: 3px solid var(--color-rickshaw);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Loading screen: a rickshaw drives along the road while the stripes move. */
+.loader-road {
+  background: repeating-linear-gradient(90deg, #ffd166 0 14px, transparent 14px 26px);
+  opacity: 0.55;
+  animation: road 0.9s linear infinite;
+}
+.loader-rickshaw {
+  animation: drive 2.4s ease-in-out infinite;
+}
+@keyframes road {
+  to {
+    background-position: -26px 0;
+  }
+}
+@keyframes drive {
+  0% {
+    left: 0;
+    transform: translateY(0);
+  }
+  25% {
+    transform: translateY(-2px);
+  }
+  50% {
+    left: calc(100% - 48px);
+    transform: translateY(0);
+  }
+  75% {
+    transform: translateY(-2px);
+  }
+  100% {
+    left: 0;
+    transform: translateY(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .loader-road,
+  .loader-rickshaw {
+    animation: none;
+  }
+  .loader-rickshaw {
+    left: calc(50% - 24px);
+  }
+}
+
+/* Floating city labels (see scene/Labels.tsx) sit above the canvas, below the panel and nav. */
+.city-label {
+  pointer-events: auto;
+  user-select: none;
+  white-space: nowrap;
 }
