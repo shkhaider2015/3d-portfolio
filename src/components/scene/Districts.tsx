@@ -5,11 +5,12 @@ import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import { AdditiveBlending, CanvasTexture, Group, type Texture } from "three";
 import type { SectionId } from "@/data/types";
-import { blockCenter, campusHall, officeTowers, postOffice, projectBuildings, toWorld } from "@/lib/world";
+import { blockCenter, campusHall, officeTowers, postOffice, projectBuildings, toWorld, type LogoSign } from "@/lib/world";
 import { useCityStore } from "@/store/useCityStore";
 import { wasDrag } from "./Ground";
 import { palettes, truckArt } from "./palette";
 import { Block, Parapet, Plinth, Tree, WaterTank, flatMaterial, specProps, unitBox } from "./primitives";
+import { SignPanel, TowerSignage, logoGlowTexture, logoTexture } from "./Signs";
 
 /** A group of meshes that sends the rickshaw to a section when clicked. */
 function Zone({ id, children }: { id: SectionId; children: ReactNode }) {
@@ -44,6 +45,7 @@ export function Offices() {
           <Block {...specProps(t)} />
           <Plinth b={t} />
           <Parapet b={t} />
+          {t.sign ? <TowerSignage tower={t} sign={t.sign} name={t.label} /> : null}
         </group>
       ))}
       {/* Rooftop water tanks */}
@@ -312,10 +314,7 @@ export function Campus() {
       <mesh position={[tx, 8.4, tz - 0.8]} material={flatMaterial("#b5533c")}>
         <coneGeometry args={[1.35, 1.6, 4]} />
       </mesh>
-      <mesh position={[tx, 6.3, tz + 0.02]} rotation-x={Math.PI / 2}>
-        <cylinderGeometry args={[0.5, 0.5, 0.06, 16]} />
-        <meshStandardMaterial color="#f5efe6" emissive="#fff3d0" emissiveIntensity={0.3} />
-      </mesh>
+      <LitRoundel position={[tx, 6.3, tz]} />
       {/* Entrance steps */}
       <Block gx={21.6} gy={23.3} w={2.2} d={0.45} h={0.12} color="#cbbd9f" />
       <Block gx={21.8} gy={23.3} w={1.8} d={0.22} h={0.24} color="#cbbd9f" />
@@ -329,11 +328,83 @@ export function Campus() {
       {[20.5, 21.5].map((gx) => (
         <Block key={gx} gx={gx} gy={24.55} w={0.1} d={0.3} h={0.32} color="#3b3f55" />
       ))}
+      <EntranceSign />
       <Tree gx={20} gy={26.4} />
       <Tree gx={22.2} gy={26.4} />
       <Tree gx={27} gy={24.5} />
       <Tree gx={18.6} gy={24.2} />
     </Zone>
+  );
+}
+
+const indusSign: LogoSign = { logo: "/images/logos/indus-university.png", background: "#fbf7ef", ink: "#80051e" };
+
+/**
+ * The university roundel set into the clock tower's south face, in a plain stone rim. The
+ * maroon is lit like the rest of the tower; at night only the white lettering and mark glow,
+ * as if lit from behind, with a little light bleeding past their edges.
+ */
+function LitRoundel({ position }: { position: [number, number, number] }) {
+  const night = useCityStore((s) => palettes[s.theme].night);
+  const face = useMemo(() => logoTexture(indusSign.logo, "#80051e"), []);
+  const glow = useMemo(() => logoGlowTexture(indusSign.logo), []);
+  return (
+    <group position={position}>
+      <mesh position={[0, 0, 0.04]} rotation-x={Math.PI / 2} material={flatMaterial("#f5efe6")}>
+        <cylinderGeometry args={[0.58, 0.58, 0.08, 32]} />
+      </mesh>
+      <mesh position={[0, 0, 0.082]}>
+        <circleGeometry args={[0.5, 48]} />
+        <meshStandardMaterial
+          map={face}
+          emissiveMap={glow}
+          emissive="#ffffff"
+          emissiveIntensity={night ? 1.6 : 0}
+          roughness={0.85}
+        />
+      </mesh>
+    </group>
+  );
+}
+
+/** A box in local units, centred on `at`. */
+function LocalBox({ size, at, color }: { size: [number, number, number]; at: [number, number, number]; color: string }) {
+  return <mesh position={at} scale={size} geometry={unitBox} material={flatMaterial(color)} />;
+}
+
+/**
+ * University entrance sign on the lawn's south-east corner: brick base and cap, stone wall
+ * and a printed face. Turned to face south-east, the way the camera looks at the city,
+ * so the name reads square-on instead of slanting.
+ */
+function EntranceSign() {
+  const [x, z] = toWorld(26.3, 26.4);
+  const W = 2.5; // wall width
+  const H = 1.9; // wall height
+  const D = 0.35; // wall thickness
+  const BASE = 0.3;
+  const inset = 0.12;
+  const flowers = ["#e63946", "#f4a261", "#e9c46a", "#e76f9a", "#f5efe6", "#e63946"];
+  return (
+    <group position={[x, 0, z]} rotation-y={Math.PI / 4}>
+      <LocalBox size={[W + 0.3, BASE, D + 0.35]} at={[0, BASE / 2, 0]} color="#b5533c" />
+      <LocalBox size={[W, H, D]} at={[0, BASE + H / 2, 0]} color="#e3d5b8" />
+      <LocalBox size={[W + 0.2, 0.14, D + 0.15]} at={[0, BASE + H + 0.07, 0]} color="#b5533c" />
+      <SignPanel
+        sign={indusSign}
+        name="Indus University"
+        width={W - 2 * inset}
+        height={H - 2 * inset}
+        position={[0, BASE + H / 2, D / 2 + 0.005]}
+      />
+      {/* Flower bed in front */}
+      <LocalBox size={[W + 0.3, 0.14, 0.28]} at={[0, 0.07, D / 2 + 0.175 + 0.14]} color="#3f7a46" />
+      {flowers.map((c, i) => (
+        <mesh key={i} position={[-1.2 + i * 0.48, 0.2, D / 2 + 0.315]} material={flatMaterial(c)}>
+          <icosahedronGeometry args={[0.07, 0]} />
+        </mesh>
+      ))}
+    </group>
   );
 }
 

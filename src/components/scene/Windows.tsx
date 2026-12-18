@@ -2,7 +2,7 @@
 
 import { useLayoutEffect, useMemo, useRef } from "react";
 import { Color, InstancedMesh, Object3D } from "three";
-import { toWorld, windowedBlocks, windowsFor } from "@/lib/world";
+import { toWorld, windowedBlocks, windowRows, windowsFor } from "@/lib/world";
 import { useCityStore } from "@/store/useCityStore";
 import { palettes } from "./palette";
 import { flatMaterial } from "./primitives";
@@ -50,10 +50,7 @@ export function ACUnits() {
   const spots = useMemo(() => {
     const out: [number, number, number][] = [];
     windowedBlocks.forEach((b, n) => {
-      const z0 = b.z0 ?? 0;
-      const top = z0 + b.h;
-      let row = 0;
-      for (let y = z0 + 0.8; y + 0.7 <= top - 0.3; y += 1.3) {
+      windowRows(b).forEach((y, row) => {
         let k = 0;
         for (let gy = b.gy + 1.3; gy + 0.25 <= b.gy + b.d - 0.3; gy += 1.1) {
           if ((k * 3 + row * 2 + n) % 4 === 0) {
@@ -62,8 +59,7 @@ export function ACUnits() {
           }
           k++;
         }
-        row++;
-      }
+      });
     });
     return out;
   }, []);
