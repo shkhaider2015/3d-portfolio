@@ -29,9 +29,11 @@ export function NavBar({ mode, canUse3d }: { mode: ViewMode | null; canUse3d: bo
       </a>
       <div className="flex h-16 items-center gap-3 px-3 sm:px-6">
         <a href={is3d ? undefined : "#about"} className="flex shrink-0 items-center gap-3" aria-label={`${profile.name}, home`}>
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-rickshaw font-display text-base font-bold text-ink-900">
-            SH
-          </span>
+          <svg viewBox="0 0 198 198" className="h-10 w-10 shrink-0 fill-rickshaw" aria-hidden="true">
+            <rect x="11" y="19" width="77" height="151" />
+            <ellipse cx="142" cy="59.5" rx="44" ry="40.5" />
+            <path d="M141.5 108L180.038 170.25H102.962L141.5 108Z" />
+          </svg>
           <span className="hidden flex-col leading-tight lg:flex">
             <span className="font-display text-[17px] font-bold text-cream">{profile.name}</span>
             <span className="text-xs text-muted">

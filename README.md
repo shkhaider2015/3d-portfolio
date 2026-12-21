@@ -55,5 +55,14 @@ Images go in `public/images/`. The résumé is `public/shakeel-haider-resume.pdf
 
 ## Deploy
 
-Push to GitHub and import the repo on Vercel. No environment variables are needed. If the
-domain changes, update `SITE_URL` in `src/data/site.ts`.
+The site runs on Netlify at <https://city.shakeelhaider.com> (Netlify project
+`shakeelhaider-city`). Netlify detects Next.js by itself. There is no `netlify.toml` and no
+environment variables are needed.
+
+- A push or merge to `main` deploys to production.
+- A pull request into `main` gets a Deploy Preview link and leaves the live site alone.
+- Work happens on `dev`. To ship it, open a pull request from `dev` into `main`.
+
+DNS for `shakeelhaider.com` is at GoDaddy. The record `city` is a CNAME pointing to
+`shakeelhaider-city.netlify.app`. Netlify issues and renews the HTTPS certificate (Let's
+Encrypt). If the domain changes, update `SITE_URL` in `src/data/site.ts`.

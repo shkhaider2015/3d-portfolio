@@ -15,7 +15,7 @@ export function AboutSection() {
           // Above the fold in Simple view and in the first panel: the page's LCP image.
           loading="eager"
           fetchPriority="high"
-          className="h-24 w-24 shrink-0 rounded-2xl object-cover ring-2 ring-sand"
+          className="h-24 w-24 shrink-0 rounded-full object-cover ring-2 ring-sand"
         />
         <div className="flex flex-col gap-1">
           <p className="font-display text-2xl font-bold leading-tight text-cream">{profile.name}</p>

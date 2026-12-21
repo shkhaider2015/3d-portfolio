@@ -1,6 +1,9 @@
 /** Public URL of the deployed site. Change this if the portfolio moves to a new domain. */
 export const SITE_URL = "https://www.shakeelhaider.com";
 
+/** Google Tag Manager container. Google Analytics is configured inside it, in the GTM console. */
+export const GTM_ID = "GTM-MCRW4CX8";
+
 export const seo = {
   title: "Shakeel Haider | Full-Stack & React Native Developer in Karachi, Pakistan",
   description:

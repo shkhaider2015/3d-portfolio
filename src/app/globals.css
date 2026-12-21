@@ -87,6 +87,84 @@ body {
   }
 }
 
+/*
+ * Simple view parallax (components/overlay/ParallaxBackdrop.tsx, SimpleView.tsx).
+ * Scroll-driven CSS only, so nothing re-renders while scrolling. Without support
+ * (or with reduced motion, which is also what puts many visitors in Simple view)
+ * everything stays still and fully visible.
+ */
+.parallax-ghost {
+  opacity: 0.07;
+}
+/* In 3D mode Simple view is sr-only and inert; keep the fixed backdrop out of sight. */
+[data-simple-view][inert] .parallax-scene {
+  display: none;
+}
+
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    /* Background layers: further away moves slower. */
+    .parallax-stars,
+    .parallax-glow,
+    .parallax-moon,
+    .parallax-far,
+    .parallax-near {
+      animation: linear both;
+      animation-timeline: scroll(root);
+    }
+    .parallax-stars { animation-name: rise-stars; }
+    .parallax-glow { animation-name: rise-glow; }
+    .parallax-moon { animation-name: rise-moon; }
+    .parallax-far { animation-name: rise-far; }
+    .parallax-near { animation-name: rise-near; }
+
+    /* Hero drifts down and fades as you scroll away from it. */
+    .parallax-hero {
+      animation: hero-out linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 60vh;
+    }
+
+    /* Headings slide in as they enter; the ghost place name slides past them. */
+    .parallax-heading {
+      view-timeline: --heading block;
+    }
+    .parallax-heading > :not(.parallax-ghost) {
+      animation: heading-in ease-out both;
+      animation-timeline: --heading;
+      animation-range: entry 10% entry 90%;
+    }
+    .parallax-ghost {
+      animation: ghost-drift linear both;
+      animation-timeline: --heading;
+      animation-range: cover;
+    }
+  }
+}
+
+@keyframes rise-stars { to { transform: translateY(-80px); } }
+@keyframes rise-glow { to { transform: translateY(-18vh); } }
+@keyframes rise-moon { to { transform: translateY(-14vh); } }
+/* Percentages are of the layer's own width (140% / 200% of the screen), so neither runs out. */
+@keyframes rise-far { to { transform: translate(-25%, -60px); } }
+@keyframes rise-near { to { transform: translate(-48%, -140px); } }
+@keyframes hero-out {
+  to {
+    transform: translateY(40%);
+    opacity: 0.15;
+  }
+}
+@keyframes heading-in {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}
+@keyframes ghost-drift {
+  from { transform: translate(6%, 40px); }
+  to { transform: translate(-6%, -40px); }
+}
+
 /* Floating city labels (see scene/Labels.tsx) sit above the canvas, below the panel and nav. */
 .city-label {
   pointer-events: auto;
