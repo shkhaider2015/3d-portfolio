@@ -11,8 +11,8 @@ const { ACTION } = CameraControlsImpl;
 const AZIMUTH = Math.PI / 4;
 const POLAR = 0.98;
 const FOLLOW_DISTANCE = 40;
-/** How far visitors may orbit either side of the framed view. */
-const ORBIT_RANGE = 0.75;
+/** How far visitors may orbit either side of the framed view: 90° each way, 180° in all, never round to the back. */
+const ORBIT_RANGE = Math.PI / 2;
 
 /** Turns the camera to a stop's angle; visitors may orbit only around that angle. */
 function aim(c: CameraControls, azimuth: number, polar: number) {
@@ -91,7 +91,8 @@ export function CameraRig() {
       minDistance={14}
       maxDistance={75}
       minPolarAngle={0.45}
-      maxPolarAngle={1.22}
+      // Low enough to tilt up and see the far coast across the sea (Horizon.tsx).
+      maxPolarAngle={1.42}
       dollyToCursor={false}
       mouseButtons={{ left: ACTION.ROTATE, middle: ACTION.DOLLY, right: ACTION.NONE, wheel: ACTION.DOLLY }}
       touches={{ one: ACTION.TOUCH_ROTATE, two: ACTION.TOUCH_DOLLY, three: ACTION.NONE }}

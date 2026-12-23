@@ -63,11 +63,11 @@ Data that changes every frame and is shared between scene components goes throug
 - **Roads and stops:** three roads, and the `stops` table: where the rickshaw parks, plus the camera's focus point, distance and angle for each section.
 - **Routing:** `routeBetween` runs Dijkstra over the road junctions, and polyline helpers drive the rickshaw along the result.
 
-The camera always looks from the south-east (`AZIMUTH = π/4` in `CameraRig.tsx`, and visitors can only orbit a little). So only the south (+z) and east (+x) faces of buildings are visible. Windows, logo signs and AC units are generated only on those two faces. Put new facade detail there.
+The camera always looks from the south-east (`AZIMUTH = π/4` in `CameraRig.tsx`). Visitors can orbit 90° either side of it (`ORBIT_RANGE`), from south-west round to north-east, but never to the north-west back. The south (+z) and east (+x) faces of buildings are the main view; the west and north faces only show at the ends of the orbit. Windows, logo signs and AC units are generated only on those two faces. Put new facade detail there.
 
 ### Scene (`src/components/scene/`)
 
-`CityCanvas.tsx` puts the scene together.
+`CityCanvas.tsx` puts the scene together. `Horizon.tsx` adds a far coast across the sea, made of plain skyline blocks and hills that the fog softens. It leaves a gap in the north-west where the dusk sun sets into open sea.
 
 Conventions that keep it fast:
 
