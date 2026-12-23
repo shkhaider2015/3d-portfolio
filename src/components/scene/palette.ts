@@ -6,7 +6,6 @@ export interface Palette {
   skyBottom: string;
   fog: string;
   sea: string;
-  seaFar: string;
   sun: string;
   sunPosition: [number, number, number];
   keyLight: string;
@@ -19,6 +18,10 @@ export interface Palette {
   night: boolean;
   island: string;
   islandSide: string;
+  /** Far coast across the sea (`Horizon.tsx`). */
+  farLand: string;
+  farCity: string;
+  farHills: string;
 }
 
 export const palettes: Record<Theme, Palette> = {
@@ -28,9 +31,9 @@ export const palettes: Record<Theme, Palette> = {
     skyBottom: "#f08a5d",
     fog: "#5b4068",
     sea: "#3b7f99",
-    seaFar: "#2b5a75",
     sun: "#ffb36b",
-    sunPosition: [-70, 9, -150],
+    // Far out, beyond the far coast, so the sun always sits behind it.
+    sunPosition: [-160, 20, -345],
     keyLight: "#ffc49a",
     keyIntensity: 1.6,
     hemiSky: "#9d8fd6",
@@ -41,6 +44,9 @@ export const palettes: Record<Theme, Palette> = {
     night: true,
     island: "#bca784",
     islandSide: "#8f7a58",
+    farLand: "#3a2c45",
+    farCity: "#2c2340",
+    farHills: "#3d2f52",
   },
   day: {
     skyTop: "#3f8fd2",
@@ -48,7 +54,6 @@ export const palettes: Record<Theme, Palette> = {
     skyBottom: "#f6e7c8",
     fog: "#cfe6f2",
     sea: "#2a93ad",
-    seaFar: "#2a7f9a",
     sun: "#fff4cf",
     sunPosition: [-60, 110, -120],
     keyLight: "#fff6e8",
@@ -61,6 +66,9 @@ export const palettes: Record<Theme, Palette> = {
     night: false,
     island: "#cdb894",
     islandSide: "#9c865f",
+    farLand: "#b8a98a",
+    farCity: "#9aa7b4",
+    farHills: "#8f9c8a",
   },
 };
 

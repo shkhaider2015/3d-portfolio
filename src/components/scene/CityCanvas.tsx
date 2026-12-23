@@ -9,6 +9,7 @@ import { CameraRig } from "./CameraRig";
 import { Beach, Bazaar, Campus, Offices, PostOffice, ProjectDistrict, StreetLamps, Workshops } from "./Districts";
 import { Lights, Sea, Sky } from "./Environment";
 import { Ground } from "./Ground";
+import { Horizon } from "./Horizon";
 import { LabelLayer, LabelProjector } from "./Labels";
 import { Rickshaw } from "./Rickshaw";
 import { ACUnits, Windows } from "./Windows";
@@ -54,6 +55,7 @@ export default function CityCanvas({ active = true }: { active?: boolean }) {
         <Sky />
         <Lights />
         <Sea />
+        <Horizon />
         <Ground />
         <Offices />
         <ProjectDistrict />

@@ -2,8 +2,8 @@
 
 import { Stars } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
-import { useMemo, useRef } from "react";
-import { BackSide, Color, Mesh, PlaneGeometry } from "three";
+import { useLayoutEffect, useMemo, useRef } from "react";
+import { BackSide, BufferAttribute, BufferGeometry, Color, Mesh, PlaneGeometry } from "three";
 import { useCityStore } from "@/store/useCityStore";
 import { palettes } from "./palette";
 
@@ -55,7 +55,7 @@ export function Sky() {
         />
       </mesh>
       <mesh position={p.sunPosition}>
-        <sphereGeometry args={[p.night ? 9 : 7, 24, 12]} />
+        <sphereGeometry args={[p.night ? 20 : 7, 24, 12]} />
         <meshBasicMaterial color={p.sun} fog={false} toneMapped={false} />
       </mesh>
       {p.night ? <Stars radius={260} depth={60} count={1500} factor={6} saturation={0} fade speed={0.4} /> : null}
@@ -67,17 +67,36 @@ export function Sky() {
 export function Lights() {
   const theme = useCityStore((s) => s.theme);
   const p = palettes[theme];
+  // Only the light's direction matters. Pull a far-off sun in so the light keeps its angle.
+  const [sx, , sz] = p.sunPosition;
+  const k = Math.min(1, 165 / Math.hypot(sx, sz));
   return (
     <>
       <hemisphereLight args={[p.hemiSky, p.hemiGround, p.hemiIntensity]} />
       <directionalLight position={[30, 45, 40]} intensity={p.keyIntensity} color={p.keyLight} />
-      <directionalLight position={[p.sunPosition[0], 30, p.sunPosition[2]]} intensity={p.night ? 0.7 : 0.4} color={p.sun} />
+      <directionalLight position={[sx * k, 30, sz * k]} intensity={p.night ? 0.7 : 0.4} color={p.sun} />
     </>
   );
 }
 
 const WAVE_SIZE = 150;
 const WAVE_SEGMENTS = 60;
+/** The sea keeps its own colour out to here, then blends to the far coast's colour by FADE_END. */
+const FADE_START = 60;
+const FADE_END = 165;
+
+/** Colours each vertex by its distance from the island, so the sea fades into the far coast. */
+function paintSea(g: BufferGeometry, near: Color, far: Color) {
+  const pos = g.attributes.position;
+  const colors = new Float32Array(pos.count * 3);
+  const c = new Color();
+  for (let i = 0; i < pos.count; i++) {
+    const r = Math.hypot(pos.getX(i), pos.getZ(i));
+    const t = Math.min(1, Math.max(0, (r - FADE_START) / (FADE_END - FADE_START)));
+    c.lerpColors(near, far, t * t * (3 - 2 * t)).toArray(colors, i * 3);
+  }
+  g.setAttribute("color", new BufferAttribute(colors, 3));
+}
 
 /** A large flat sea, with a gently moving low-poly patch around the island. */
 export function Sea() {
@@ -89,6 +108,14 @@ export function Sea() {
     g.rotateX(-Math.PI / 2);
     return g;
   }, []);
+  const farGeometry = useMemo(() => new PlaneGeometry(900, 900, 90, 90).rotateX(-Math.PI / 2), []);
+
+  useLayoutEffect(() => {
+    const near = new Color(p.sea);
+    const far = new Color(p.farLand);
+    paintSea(geometry, near, far);
+    paintSea(farGeometry, near, far);
+  }, [geometry, farGeometry, p]);
   const base = useMemo(() => Float32Array.from(geometry.attributes.position.array), [geometry]);
   const frame = useRef(0);
 
@@ -112,11 +139,11 @@ export function Sea() {
   return (
     <group position={[0, -0.95, 0]}>
       <mesh ref={waves} geometry={geometry}>
-        <meshStandardMaterial color={p.sea} flatShading roughness={0.35} metalness={0.1} />
+        <meshStandardMaterial vertexColors flatShading roughness={0.35} metalness={0.1} />
       </mesh>
-      <mesh rotation-x={-Math.PI / 2} position={[0, -0.25, 0]}>
-        <planeGeometry args={[900, 900]} />
-        <meshStandardMaterial color={p.seaFar} roughness={0.8} />
+      {/* Same material as the waves, so the patch's edge doesn't show. */}
+      <mesh geometry={farGeometry} position={[0, -0.25, 0]}>
+        <meshStandardMaterial vertexColors roughness={0.35} metalness={0.1} />
       </mesh>
     </group>
   );
