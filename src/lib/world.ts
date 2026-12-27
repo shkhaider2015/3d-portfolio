@@ -12,6 +12,9 @@ export const toWorld = (gx: number, gy: number): [number, number] => [gx - HALF,
 export type Vec2 = [number, number];
 export type Vec3 = [number, number, number];
 
+/** The two faces the camera sees: south (+z) and east (+x). */
+export type FrontSide = "s" | "e";
+
 export interface BlockSpec {
   id: string;
   gx: number;
@@ -22,8 +25,24 @@ export interface BlockSpec {
   z0?: number;
   color: string;
   windows?: boolean;
+  /** How the front faces are glazed. Defaults to single framed windows. */
+  facade?: "windows" | "curtain" | "ribbon" | "piers" | "balconies";
+  /** Street-level doors. Windows that would sit behind one are left out. */
+  doors?: Door[];
   /** A logo-and-name sign across the top floor of the two visible faces. */
   sign?: LogoSign;
+}
+
+export interface Door {
+  side: FrontSide;
+  /** Centre of the opening, measured along the face from its left end as you look at it. */
+  at: number;
+  w: number;
+  h: number;
+  /** A glazed lobby, a shopfront with an awning, a panelled door, or a roller shutter. */
+  kind: "lobby" | "shop" | "door" | "shutter";
+  /** Colour of the awning, door leaf or shutter. */
+  color?: string;
 }
 
 /** A printed sign: the logo on the first line, the organisation's name on the next. */
@@ -42,57 +61,93 @@ export function blockCenter(b: Pick<BlockSpec, "gx" | "gy" | "w" | "d" | "h" | "
   return [x, (b.z0 ?? 0) + b.h / 2, z];
 }
 
-/* ---------- Buildings that carry windows (one instanced mesh draws them all) ---------- */
+/* ---------- Buildings ---------- */
 
 export const officeTowers: (BlockSpec & { label: string })[] = [
   {
-    id: "kamelpay", label: "KamelPay", gx: 1.5, gy: 1.5, w: 4, d: 4, h: 15, color: "#3f6fa6", windows: true,
+    id: "kamelpay", label: "KamelPay", gx: 1.5, gy: 1.5, w: 4, d: 4, h: 15, color: "#3f6fa6", windows: true, facade: "curtain",
+    doors: [{ side: "s", at: 2, w: 3.3, h: 1.5, kind: "lobby" }, { side: "e", at: 2, w: 3.3, h: 1.5, kind: "lobby" }],
     sign: { logo: "/images/logos/kamelpay.png", background: "#ffffff", ink: "#010e60" },
   },
   {
-    id: "bcdapps", label: "BCDApps", gx: 8, gy: 1.5, w: 3.5, d: 3.5, h: 11, color: "#6b7a99", windows: true,
+    id: "bcdapps", label: "BCDApps", gx: 8, gy: 1.5, w: 3.5, d: 3.5, h: 11, color: "#6b7a99", windows: true, facade: "ribbon",
+    doors: [{ side: "s", at: 1.75, w: 2.6, h: 1.5, kind: "lobby" }],
     sign: { logo: "/images/logos/bcdapps.png", background: "#ffffff", ink: "#292927" },
   },
   {
-    id: "abtach", label: "Abtach", gx: 1.5, gy: 8, w: 3.5, d: 3.5, h: 8, color: "#9a8b78", windows: true,
+    id: "abtach", label: "Abtach", gx: 1.5, gy: 8, w: 3.5, d: 3.5, h: 8, color: "#9a8b78", windows: true, facade: "piers",
+    doors: [{ side: "s", at: 1.75, w: 1.1, h: 1.45, kind: "door", color: "#5a3a26" }],
     sign: { logo: "/images/logos/abtach.png", background: "#ffffff", ink: "#111111" },
   },
   {
     id: "sky-electric-office", label: "Sky Electric", gx: 8, gy: 8, w: 3.5, d: 3.5, h: 6, color: "#d6c7a8", windows: true,
+    doors: [{ side: "s", at: 1.75, w: 2.4, h: 1.5, kind: "lobby" }, { side: "e", at: 1.75, w: 1.3, h: 1.4, kind: "shutter", color: "#5d7f9c" }],
     sign: { logo: "/images/logos/sky-electric.jpg", background: "#0574bc", ink: "#ffffff" },
   },
-  { id: "freelance", label: "Freelance", gx: 12.8, gy: 4, w: 2.4, d: 2.4, h: 4, color: "#e07a5f", windows: true },
+  {
+    id: "freelance", label: "Freelance", gx: 12.8, gy: 4, w: 2.4, d: 2.4, h: 4, color: "#e07a5f", windows: true,
+    doors: [{ side: "s", at: 1.2, w: 1.9, h: 1.35, kind: "shop", color: "#2a9d8f" }],
+  },
 ];
 
 /** One building per project, keyed by project id. */
 export const projectBuildings: Record<string, BlockSpec> = {
-  "hey-planner": { id: "hey-planner", gx: 19.5, gy: 1, w: 4.2, d: 3, h: 6, color: "#2a9d8f", windows: true },
-  "sky-electric": { id: "sky-electric", gx: 25.5, gy: 1, w: 4.2, d: 3, h: 5, color: "#ece5d8", windows: true },
-  gigoshift: { id: "gigoshift", gx: 31, gy: 1, w: 4, d: 3, h: 7.5, color: "#e9c46a", windows: true },
-  "hello-aya": { id: "hello-aya", gx: 19.5, gy: 5.5, w: 4.2, d: 3.2, h: 9, color: "#d9774b", windows: true },
-  minglee: { id: "minglee", gx: 25.5, gy: 5.5, w: 4.2, d: 3.2, h: 3, color: "#e76f9a" },
-  "bandit-booking": { id: "bandit-booking", gx: 31, gy: 5.5, w: 4, d: 3.2, h: 4.5, color: "#8e6cc4", windows: true },
+  "hey-planner": {
+    id: "hey-planner", gx: 19.5, gy: 1, w: 4.2, d: 3, h: 6, color: "#2a9d8f", windows: true,
+    doors: [{ side: "s", at: 2.1, w: 1.8, h: 1.45, kind: "lobby" }],
+  },
+  "sky-electric": {
+    id: "sky-electric", gx: 25.5, gy: 1, w: 4.2, d: 3, h: 5, color: "#ece5d8", windows: true,
+    doors: [{ side: "s", at: 2.1, w: 1.8, h: 1.45, kind: "lobby" }, { side: "e", at: 1.5, w: 1.2, h: 1.4, kind: "shutter", color: "#7f93a3" }],
+  },
+  gigoshift: {
+    id: "gigoshift", gx: 31, gy: 1, w: 4, d: 3, h: 7.5, color: "#e9c46a", windows: true,
+    doors: [{ side: "s", at: 2, w: 1.1, h: 1.4, kind: "door", color: "#2f4a6b" }, { side: "e", at: 1.5, w: 1.6, h: 1.4, kind: "shutter", color: "#c98d2f" }],
+  },
+  "hello-aya": {
+    id: "hello-aya", gx: 19.5, gy: 5.5, w: 4.2, d: 3.2, h: 9, color: "#d9774b", windows: true, facade: "balconies",
+    doors: [{ side: "s", at: 0.95, w: 0.95, h: 1.3, kind: "door", color: "#5a2a17" }, { side: "s", at: 2.75, w: 2.1, h: 1.3, kind: "shop", color: "#1f6f78" }],
+  },
+  minglee: {
+    id: "minglee", gx: 25.5, gy: 5.5, w: 4.2, d: 3.2, h: 3, color: "#e76f9a",
+    doors: [{ side: "s", at: 2.1, w: 3.4, h: 1.55, kind: "shop", color: "#f5efe6" }, { side: "e", at: 1.6, w: 2.4, h: 1.55, kind: "shop", color: "#f5efe6" }],
+  },
+  "bandit-booking": {
+    id: "bandit-booking", gx: 31, gy: 5.5, w: 4, d: 3.2, h: 4.5, color: "#8e6cc4", windows: true,
+    doors: [{ side: "s", at: 2, w: 1.3, h: 1.45, kind: "door", color: "#2a1645" }],
+  },
   "stunt-listing": { id: "stunt-listing", gx: 19.5, gy: 10, w: 4.2, d: 3.4, h: 3.2, color: "#8d99ae" },
   runofshow: { id: "runofshow", gx: 25.5, gy: 10, w: 4.6, d: 3.4, h: 4, color: "#2b3a67" },
   "runofshow-app": { id: "runofshow-app", gx: 31.5, gy: 10.6, w: 2.4, d: 1.4, h: 6, color: "#3fae6a" },
 };
 
-export const campusHall: BlockSpec = { id: "campus-hall", gx: 19.5, gy: 18, w: 6.5, d: 5, h: 4, color: "#efe3cc", windows: true };
-export const postOffice: BlockSpec = { id: "post-office", gx: 25.5, gy: 31, w: 6, d: 3.6, h: 3.2, color: "#c0473a", windows: true };
+export const campusHall: BlockSpec = {
+  id: "campus-hall", gx: 19.5, gy: 18, w: 6.5, d: 5, h: 4, color: "#efe3cc", windows: true, facade: "piers",
+  doors: [{ side: "s", at: 3.2, w: 1.5, h: 2.1, kind: "door", color: "#6b3a22" }],
+};
+export const clockTower: BlockSpec = { id: "clock-tower", gx: 24.5, gy: 24, w: 1.6, d: 1.6, h: 7.5, color: "#efe3cc" };
+export const postOffice: BlockSpec = {
+  id: "post-office", gx: 25.5, gy: 31, w: 6, d: 3.6, h: 3.2, color: "#c0473a", windows: true,
+  doors: [{ side: "s", at: 3, w: 1.1, h: 1.45, kind: "door", color: "#23452f" }],
+};
 
-export const windowedBlocks: BlockSpec[] = [
-  ...officeTowers,
-  ...Object.values(projectBuildings),
-  campusHall,
-  postOffice,
-].filter((b) => b.windows);
+/** Bazaar stalls, in the order of `skillGroups`. */
+export const stalls = [18, 23].flatMap((gy) => [1.5, 6.5, 11.5].map((gx) => ({ gx, gy, w: 3, d: 2.6 })));
+/** Workshop units, in the order of `services`. Their doors face east. */
+export const workshops = [16.8, 19.6, 22.4, 25.2].map((gy) => ({ gx: 29.5, gy, w: 3.5, d: 2.3, h: 2.4 }));
+export const chaiStall = { gx: 9, gy: 31, w: 2.2, d: 1.6 };
 
+/** A window on a front face, measured like a door: from the face's left end, and up from the ground. */
 export interface WindowSpot {
-  position: Vec3;
-  /** 0 for a south-facing (+z) window, π/2 for an east-facing (+x) one. */
-  rotationY: number;
+  side: FrontSide;
+  u: number;
+  v: number;
+  w: number;
+  h: number;
   lit: boolean;
 }
+
+const WINDOW: Vec2 = [0.6, 0.7];
 
 const SIGN_MIN_HEIGHT = 1.3; // shortest sign a top floor may get
 const SIGN_ROOF_GAP = 0.15; // wall left between the sign and the roof line
@@ -116,21 +171,27 @@ export function signBand(b: BlockSpec): [number, number] {
   return [bottom, z0 + b.h - SIGN_ROOF_GAP];
 }
 
-/** Windows on the two faces the camera can see (+z and +x). */
+/** Splits a face into equal bays, one window in the middle of each. */
+export function bays(width: number): { count: number; pitch: number } {
+  const count = Math.max(1, Math.round((width - 0.5) / 1.05));
+  return { count, pitch: width / count };
+}
+
+/** Windows on the two faces the camera can see, leaving out any that a door would cover. */
 export function windowsFor(b: BlockSpec): WindowSpot[] {
+  if (!b.windows) return [];
+  const [w, h] = WINDOW;
   const out: WindowSpot[] = [];
-  for (const [row, y] of windowRows(b).entries()) {
-    let i = 0;
-    for (let gx = b.gx + 0.45; gx + 0.6 <= b.gx + b.w - 0.3; gx += 1.1) {
-      const [x, z] = toWorld(gx + 0.3, b.gy + b.d);
-      out.push({ position: [x, y + 0.35, z + 0.02], rotationY: 0, lit: (i * 7 + row * 3) % 5 !== 0 });
-      i++;
-    }
-    i = 0;
-    for (let gy = b.gy + 0.45; gy + 0.6 <= b.gy + b.d - 0.3; gy += 1.1) {
-      const [x, z] = toWorld(b.gx + b.w, gy + 0.3);
-      out.push({ position: [x + 0.02, y + 0.35, z], rotationY: Math.PI / 2, lit: (i * 5 + row * 2) % 4 !== 0 });
-      i++;
+  for (const side of ["s", "e"] as const) {
+    const { count, pitch } = bays(side === "s" ? b.w : b.d);
+    const doors = (b.doors ?? []).filter((d) => d.side === side);
+    for (const [row, v] of windowRows(b).entries()) {
+      for (let i = 0; i < count; i++) {
+        const middle = (i + 0.5) * pitch;
+        if (doors.some((d) => Math.abs(d.at - middle) < (d.w + w) / 2 + 0.05 && v < d.h + 0.1)) continue;
+        const lit = side === "s" ? (i * 7 + row * 3) % 5 !== 0 : (i * 5 + row * 2) % 4 !== 0;
+        out.push({ side, u: middle - w / 2, v, w, h, lit });
+      }
     }
   }
   return out;

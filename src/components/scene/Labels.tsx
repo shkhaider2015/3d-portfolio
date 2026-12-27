@@ -143,7 +143,16 @@ function ZoneLabel({ id, visible }: { id: SectionId; visible: boolean }) {
   );
 }
 
-const featureLift: Record<string, number> = { minglee: 2.6, "bandit-booking": 2, gigoshift: 2.8, "hey-planner": 1.4, "stunt-listing": 1.9 };
+/** Extra height for the badges of buildings with something tall on the roof. */
+const featureLift: Record<string, number> = {
+  minglee: 2,
+  "bandit-booking": 2,
+  gigoshift: 2.8,
+  "hey-planner": 1.4,
+  "stunt-listing": 1.4,
+  runofshow: 0.9,
+  "sky-electric": 0.5,
+};
 
 function ProjectBadge({ id, visible }: { id: string; visible: boolean }) {
   const spec = projectBuildings[id];
@@ -173,13 +182,16 @@ function ProjectBadge({ id, visible }: { id: string; visible: boolean }) {
   );
 }
 
+/** How far above its roof each office label floats: clear of the mast, the billboard and the huts. */
+const officeLift: Record<string, number> = { kamelpay: 3.9, "sky-electric-office": 2.5 };
+
 function OfficeLabels({ visible }: { visible: boolean }) {
   return (
     <>
       {officeTowers.map((t) => {
         const [x, , z] = blockCenter(t);
         return (
-          <Anchored key={t.id} id={`office:${t.id}`} priority={2} position={[x, t.h + (t.id === "kamelpay" ? 3.4 : 1), z]}>
+          <Anchored key={t.id} id={`office:${t.id}`} priority={2} position={[x, t.h + (officeLift[t.id] ?? 1.7), z]}>
             <span className={`city-label rounded-full bg-ink-800/90 px-2.5 py-1 text-xs font-semibold text-sky shadow-md transition-opacity${visible ? "" : hiddenCls}`}>
               {t.label}
             </span>

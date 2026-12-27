@@ -3,7 +3,10 @@
 import { useMemo } from "react";
 import { CanvasTexture, SRGBColorSpace } from "three";
 import { signBand, toWorld, type BlockSpec, type LogoSign, type Vec3 } from "@/lib/world";
+import { useCityStore } from "@/store/useCityStore";
+import { palettes } from "./palette";
 import { Block } from "./primitives";
+import { displayFont } from "./prints";
 
 const MARGIN = 0.22; // wall left beside the sign at each corner
 const DEPTH = 0.1; // how far the sign box stands off the wall
@@ -13,12 +16,6 @@ const PX = 320; // texture pixels per world unit
 const TEXT = 0.3 * PX; // font size of the organisation name
 const PAD = 0.08 * PX; // space kept clear inside the panel's edge
 const GAP = 0.07 * PX; // space between the logo and the name
-
-/** The site's display font (Space Grotesk), under the family name next/font gave it. */
-function displayFont(): string {
-  const family = getComputedStyle(document.documentElement).getPropertyValue("--font-space-grotesk").trim();
-  return family ? `${family}, sans-serif` : "sans-serif";
-}
 
 type Rect = [x: number, y: number, w: number, h: number];
 
@@ -236,7 +233,7 @@ export function logoGlowTexture(src: string, size = 512): CanvasTexture {
   return texture;
 }
 
-/** The printed face of a sign, facing south (+z) unless turned. Self-lit, so it reads at night. */
+/** The printed face of a sign, facing south (+z) unless turned. Lit from behind at night. */
 export function SignPanel({
   sign,
   name,
@@ -252,11 +249,12 @@ export function SignPanel({
   position: Vec3;
   rotationY?: number;
 }) {
+  const night = useCityStore((s) => palettes[s.theme].night);
   const texture = useMemo(() => signTexture(sign, name, width, height), [sign, name, width, height]);
   return (
-    <mesh position={position} rotation-y={rotationY}>
+    <mesh position={position} rotation-y={rotationY} receiveShadow>
       <planeGeometry args={[width, height]} />
-      <meshBasicMaterial map={texture} toneMapped={false} />
+      <meshStandardMaterial map={texture} emissiveMap={texture} emissive="#ffffff" emissiveIntensity={night ? 0.8 : 0.08} roughness={0.55} />
     </mesh>
   );
 }
