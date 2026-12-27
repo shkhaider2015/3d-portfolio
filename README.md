@@ -1,6 +1,6 @@
 # Karachi City — 3D portfolio
 
-A low-poly, Karachi-inspired city where each building is a project. A rickshaw drives
+A detailed 3D model of a Karachi-inspired city where each building is a project. A rickshaw drives
 visitors between stops: Sea View beach (About), the Project District (Work), the
 business district (Experience), the bazaar (Skills), the campus (Education), workshop
 row (Services) and the post office (Contact).
@@ -36,8 +36,9 @@ Images go in `public/images/`. The résumé is `public/shakeel-haider-resume.pdf
 2. Add a block for that `id` to `projectBuildings` in `src/lib/world.ts` (grid position,
    footprint, height and colour). It renders automatically with lit windows, a number badge
    and click-to-open.
-3. Optional: give it a rooftop feature in `ProjectBuilding` in
-   `src/components/scene/Districts.tsx`, and a badge lift in `featureLift` in
+3. Optional: add `doors` and a `facade` style to that block. For its own colours, signs or
+   rooftop features, add an entry to `features` in `src/components/scene/build/projects.ts`.
+   If the roof gets something tall, lift the badge with `featureLift` in
    `src/components/scene/Labels.tsx`.
 
 ## How it fits together
@@ -50,7 +51,8 @@ Images go in `public/images/`. The résumé is `public/shakeel-haider-resume.pdf
   theme.
 - `src/lib/world.ts` holds the city layout, road graph and stops. The rickshaw route uses
   Dijkstra over the roads.
-- Scene components live in `src/components/scene/`. Overlay UI (nav, panels) lives in
+- Scene components live in `src/components/scene/`. The scenery itself is drawn in code, one
+  file per district, in `src/components/scene/build/`. Overlay UI (nav, panels) lives in
   `src/components/overlay/`.
 
 ## Deploy
